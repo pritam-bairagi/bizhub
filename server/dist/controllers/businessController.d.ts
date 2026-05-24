@@ -1,0 +1,20 @@
+import { Response } from 'express';
+import type { AuthRequest } from '../types/index.js';
+export declare const createBusiness: (import("express-validator").ValidationChain | ((req: AuthRequest, res: Response) => Promise<void>))[];
+export declare const getBusiness: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const updateBusiness: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getBranches: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const createBranch: (import("express-validator").ValidationChain | ((req: AuthRequest, res: Response) => Promise<void>))[];
+export declare const updateBranch: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const deleteBranch: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getSettings: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const updateSettings: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getWarehouses: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const createWarehouse: (import("express-validator").ValidationChain | ((req: AuthRequest, res: Response) => Promise<void>))[];
+export declare const getBusinessShares: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const createBusinessShare: (import("express-validator").ValidationChain | ((req: AuthRequest, res: Response) => Promise<void>))[];
+export declare const updateBusinessShare: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const deleteBusinessShare: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const requestPlanUpgrade: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getBusinessBillingRequests: (req: AuthRequest, res: Response) => Promise<void>;
+//# sourceMappingURL=businessController.d.ts.map

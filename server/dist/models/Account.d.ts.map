@@ -1,0 +1,1 @@
+{"version":3,"file":"Account.d.ts","sourceRoot":"","sources":["../../src/models/Account.ts"],"names":[],"mappings":"AAAA,OAAO,QAAQ,EAAE,EAAU,QAAQ,EAAE,MAAM,UAAU,CAAC;AACtD,OAAO,KAAK,EAAE,QAAQ,EAA8B,MAAM,mBAAmB,CAAC;AAE9E,MAAM,WAAW,eAAgB,SAAQ,IAAI,CAAC,QAAQ,EAAE,KAAK,CAAC,EAAE,QAAQ;CAAG;AAoE3E,eAAO,MAAM,OAAO;;;;OAA4D,CAAC"}

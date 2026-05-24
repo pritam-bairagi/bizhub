@@ -1,0 +1,21 @@
+import { Response } from 'express';
+import type { AuthRequest } from '../types/index.js';
+export declare const getGlobalStats: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getSystemHealth: (_req: AuthRequest, res: Response) => Promise<void>;
+export declare const getAllBusinesses: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const updateBusiness: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const deleteBusiness: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const getAllUsers: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const updateUserStatus: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const updateUserRole: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const updateUserPermissions: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const deleteUser: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const resetUserPassword: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const getUserById: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+export declare const getRecentActivity: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getGlobalRevenueAnalytics: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getPlatformSettings: (_req: AuthRequest, res: Response) => Promise<void>;
+export declare const updatePlatformSettings: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const getBillingRequests: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const handleBillingRequest: (req: AuthRequest, res: Response) => Promise<Response<any, Record<string, any>> | undefined>;
+//# sourceMappingURL=superAdminController.d.ts.map
