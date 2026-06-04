@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import compression from 'compression';
 import { createServer } from 'http';
 import { Server } from 'socket.io';
+import mongoose from 'mongoose';
 
 import config from './config/index.js';
 import connectDB from './config/database.js';
@@ -28,8 +29,20 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
+// Accept the configured FRONTEND_URL plus any Vercel preview deployment URLs
+const allowedOrigins = [
+  config.frontendUrl,
+  /\.vercel\.app$/,
+];
+
 app.use(cors({
-  origin: config.frontendUrl,
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true); // allow non-browser requests
+    const allowed = allowedOrigins.some((o) =>
+      typeof o === 'string' ? o === origin : o.test(origin)
+    );
+    callback(allowed ? null : new Error('Not allowed by CORS'), allowed);
+  },
   credentials: true,
 }));
 
@@ -53,6 +66,22 @@ app.get('/api/health', (req, res) => {
     version: '1.0.0',
   });
 });
+
+if (process.env.VERCEL) {
+  // Lazy database connection middleware for Vercel serverless environment
+  app.use(async (req, res, next) => {
+    if (mongoose.connection.readyState >= 1) {
+      return next();
+    }
+    try {
+      await connectDB();
+      next();
+    } catch (err) {
+      logger.error('Vercel DB connection middleware failed:', err);
+      next(err);
+    }
+  });
+}
 
 app.use('/api/v1', routes);
 
@@ -108,21 +137,23 @@ app.set('io', io);
 
 export { io };
 
-const startServer = async (): Promise<void> => {
-  try {
-    await connectDB();
+if (!process.env.VERCEL) {
+  const startServer = async (): Promise<void> => {
+    try {
+      await connectDB();
 
-    httpServer.listen(config.port, () => {
-      logger.info(`Server running on port ${config.port} in ${config.nodeEnv} mode`);
-      logger.info(`API: http://localhost:${config.port}/api/v1`);
-    });
-  } catch (error) {
-    logger.error('Failed to start server:', error);
-    process.exit(1);
-  }
-};
+      httpServer.listen(config.port, () => {
+        logger.info(`Server running on port ${config.port} in ${config.nodeEnv} mode`);
+        logger.info(`API: http://localhost:${config.port}/api/v1`);
+      });
+    } catch (error) {
+      logger.error('Failed to start server:', error);
+      process.exit(1);
+    }
+  };
 
-startServer();
+  startServer();
+}
 
 // Global Resilience Safety Net: Prevent crashes and server disconnects under high traffic or DB timeouts
 process.on('uncaughtException', (error) => {

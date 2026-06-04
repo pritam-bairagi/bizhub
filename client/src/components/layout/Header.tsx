@@ -77,7 +77,7 @@ export default function Header({ onMenuClick, onChatToggle }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const pageTitle = pageTitles[location.pathname] || 'BizHub';
+  const pageTitle = pageTitles[location.pathname] || import.meta.env.VITE_APP_NAME || 'BizHub';
 
   // Keyboard shortcut Ctrl+K for search
   useEffect(() => {

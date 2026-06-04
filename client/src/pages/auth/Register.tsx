@@ -59,7 +59,7 @@ export default function Register() {
             </div>
           </div>
           <CardTitle className="text-2xl font-heading">Create Account</CardTitle>
-          <CardDescription>Start managing your business with BizHub</CardDescription>
+          <CardDescription>Start managing your business with {import.meta.env.VITE_APP_NAME || 'BizHub'}</CardDescription>
         </CardHeader>
 
         <form onSubmit={handleSubmit}>

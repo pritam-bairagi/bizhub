@@ -102,23 +102,44 @@ const createPurchase = async (businessId, userId, data) => {
             const { Supplier } = await import('../models/Supplier.js');
             await Supplier.findByIdAndUpdate(data.supplierId, { $inc: { balance: dueAmount, totalPurchases: total } }, { session });
         }
-        // Handle Accounting - Create Transaction if paidAmount > 0
-        if (data.paidAmount > 0) {
+        // Handle Accounting - Create Transaction for Cash Out (total purchase)
+        // Record the full purchase amount as Cash Out (cash going out for inventory purchase)
+        if (total > 0) {
             // Find default Cash account
             const cashAccount = await index_js_1.Account.findOne({ businessId, type: 'asset', isBank: false }).session(session);
             const inventoryAccount = await index_js_1.Account.findOne({ businessId, type: 'asset', name: /Inventory/i }).session(session);
             if (cashAccount && inventoryAccount) {
+                // Cash Out - money going out from cash account
                 await index_js_1.Transaction.create([{
                         businessId,
                         voucherNumber: `PUR-${Date.now()}`,
                         date: data.purchaseDate || new Date(),
-                        type: 'debit',
+                        type: 'debit', // Debit to inventory (asset increase)
                         accountId: inventoryAccount._id,
                         contraAccountId: cashAccount._id,
-                        amount: data.paidAmount,
-                        description: `Payment for Purchase ${data.purchaseNumber} to ${data.supplierName}`,
+                        amount: total,
+                        description: `Cash Out - Purchase ${data.purchaseNumber} from ${data.supplierName}`,
+                        reference: data.purchaseNumber,
                         createdBy: userId,
                     }], { session });
+                // If there's a due amount, also record the payable
+                if (dueAmount > 0) {
+                    const payableAccount = await index_js_1.Account.findOne({ businessId, type: 'liability', name: /Payable/i }).session(session);
+                    if (payableAccount) {
+                        await index_js_1.Transaction.create([{
+                                businessId,
+                                voucherNumber: `PUR-${Date.now()}-DUE`,
+                                date: data.purchaseDate || new Date(),
+                                type: 'credit', // Credit to payable (liability increase)
+                                accountId: payableAccount._id,
+                                contraAccountId: inventoryAccount._id,
+                                amount: dueAmount,
+                                description: `Purchase ${data.purchaseNumber} - Due Amount`,
+                                reference: data.purchaseNumber,
+                                createdBy: userId,
+                            }], { session });
+                    }
+                }
             }
         }
         await session.commitTransaction();

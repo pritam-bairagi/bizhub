@@ -48,7 +48,9 @@ export default function Chat() {
 
   // ── Socket.io ─────────────────────────────────────────────────────────────
   useEffect(() => {
-    const s = socketIO(window.location.origin, { path: '/socket.io', transports: ['websocket'] });
+    const socketUrl = import.meta.env.VITE_BACKEND_URL || import.meta.env.VITE_SOCKET_URL || window.location.origin;
+    const socketPath = import.meta.env.VITE_SOCKET_PATH || '/socket.io';
+    const s = socketIO(socketUrl, { path: socketPath, transports: ['websocket'] });
     setSocket(s);
 
     s.on('connect', () => {

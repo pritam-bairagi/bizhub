@@ -7,6 +7,7 @@ export declare const createOrder: (businessId: string, branchId: string, userId:
     };
     items: Array<{
         productId: string;
+        variantId?: string;
         qty: number;
         unitPrice: number;
         discount?: number;
@@ -36,6 +37,7 @@ export declare const getOrders: (businessId: string, options?: {
     startDate?: Date;
     endDate?: Date;
     search?: string;
+    customerId?: string;
 }) => Promise<{
     orders: (mongoose.Document<unknown, {}, import("../models/Order.js").OrderDocument, {}, {}> & import("../models/Order.js").OrderDocument & Required<{
         _id: mongoose.Types.ObjectId;

@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const backendUrl = import.meta.env.VITE_BACKEND_URL;
+
 export const api = axios.create({
-  baseURL: '/api/v1',
+  baseURL: backendUrl ? `${backendUrl.replace(/\/$/, '')}/api/v1` : (import.meta.env.VITE_API_URL || '/api/v1'),
   headers: {
     'Content-Type': 'application/json',
   },

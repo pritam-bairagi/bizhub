@@ -95,7 +95,9 @@ export default function Sidebar({ isOpen, onToggle }: SidebarProps) {
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-lg shadow-primary/20">
                   <Store className="h-5 w-5" />
                 </div>
-                <span className="font-heading text-xl font-bold text-white tracking-tight">BizHub</span>
+                <span className="font-heading text-xl font-bold text-white tracking-tight">
+                  {import.meta.env.VITE_APP_NAME || 'BizHub'}
+                </span>
               </div>
             )}
             <button

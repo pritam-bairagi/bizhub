@@ -18,7 +18,7 @@ export const logger = winston.createLogger({
     new winston.transports.Console({
       format: combine(colorize(), logFormat),
     }),
-    ...(process.env.NODE_ENV === 'production' ? [
+    ...(process.env.NODE_ENV === 'production' && !process.env.VERCEL ? [
       new winston.transports.File({
         filename: path.join('logs', 'error.log'),
         level: 'error',

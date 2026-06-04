@@ -97,7 +97,7 @@ const getOrders = async (req, res) => {
             return;
         }
         const businessId = req.user?.role === 'super_admin' ? req.query.businessId : req.user?.businessId?.toString();
-        const { page, limit, branchId, status, type, startDate, endDate, search } = req.query;
+        const { page, limit, branchId, status, type, startDate, endDate, search, customerId } = req.query;
         const result = await orderService.getOrders(businessId || '', {
             page: page ? Number(page) : undefined,
             limit: limit ? Number(limit) : undefined,
@@ -107,6 +107,7 @@ const getOrders = async (req, res) => {
             startDate: startDate ? new Date(startDate) : undefined,
             endDate: endDate ? new Date(endDate) : undefined,
             search: search,
+            customerId: customerId,
         });
         res.json({ success: true, data: result });
     }

@@ -20,6 +20,8 @@ const purchases_js_1 = __importDefault(require("./purchases.js"));
 const suppliers_js_1 = __importDefault(require("./suppliers.js"));
 const coupons_js_1 = __importDefault(require("./coupons.js"));
 const chat_js_1 = __importDefault(require("./chat.js"));
+const finance_js_1 = __importDefault(require("./finance.js"));
+const upload_js_1 = __importDefault(require("./upload.js"));
 const PlatformSettings_js_1 = require("../models/PlatformSettings.js");
 const router = (0, express_1.Router)();
 // Public: get essential platform settings (VAT, service charge, etc.) for POS frontend
@@ -51,5 +53,7 @@ router.use('/purchases', purchases_js_1.default);
 router.use('/suppliers', suppliers_js_1.default);
 router.use('/coupons', coupons_js_1.default);
 router.use('/chat', chat_js_1.default);
+router.use('/finance', finance_js_1.default);
+router.use('/upload', upload_js_1.default);
 exports.default = router;
 //# sourceMappingURL=index.js.map

@@ -1,32 +1,14 @@
 import { Router, Response } from 'express';
 import multer from 'multer';
 import { authenticate } from '../middleware/index.js';
-import { uploadImage } from '../services/cloudinaryService.js';
+import { uploadImageBuffer } from '../services/cloudinaryService.js';
 import type { AuthRequest } from '../types/index.js';
-import fs from 'fs';
 
 const router = Router();
 
-// Create temp directory for temporary uploads
-const tempDir = './public/temp';
-if (!fs.existsSync(tempDir)) {
-  fs.mkdirSync(tempDir, { recursive: true });
-}
-
-// Multer storage configuration
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, tempDir);
-  },
-  filename: (req, file, cb) => {
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    const ext = file.originalname.split('.').pop() || 'png';
-    cb(null, `${file.fieldname}-${uniqueSuffix}.${ext}`);
-  },
-});
-
+// Use memory storage — no filesystem writes (required for Vercel serverless)
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (req, file, cb) => {
     if (file.mimetype.startsWith('image/')) {
@@ -46,7 +28,7 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
     }
 
     const folder = req.user?.businessId ? `business-${req.user.businessId}` : 'bizhub';
-    const imageUrl = await uploadImage(req.file.path, folder);
+    const imageUrl = await uploadImageBuffer(req.file.buffer, req.file.mimetype, folder);
 
     res.json({
       success: true,

@@ -33,10 +33,14 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.unlockAccount = exports.changePassword = exports.updateProfile = exports.getProfile = exports.logout = exports.refreshToken = exports.login = exports.employeeRegister = exports.register = void 0;
+exports.resetPassword = exports.forgotPassword = exports.unlockAccount = exports.changePassword = exports.updateProfile = exports.getProfile = exports.logout = exports.refreshToken = exports.login = exports.employeeRegister = exports.register = void 0;
 const express_validator_1 = require("express-validator");
 const authService = __importStar(require("../services/authService.js"));
 const businessService_js_1 = require("../services/businessService.js");
+const Otp_js_1 = require("../models/Otp.js");
+const emailService_js_1 = require("../services/emailService.js");
+const helpers_js_1 = require("../utils/helpers.js");
+const User_js_1 = require("../models/User.js");
 exports.register = [
     (0, express_validator_1.body)('email').optional().isEmail().withMessage('Invalid email'),
     (0, express_validator_1.body)('phone').optional().isString().withMessage('Invalid phone number'),
@@ -283,4 +287,87 @@ const unlockAccount = async (req, res) => {
     }
 };
 exports.unlockAccount = unlockAccount;
+const forgotPassword = async (req, res) => {
+    try {
+        const { email } = req.body;
+        if (!email) {
+            res.status(400).json({ success: false, message: 'Email is required' });
+            return;
+        }
+        const user = await User_js_1.User.findOne({ email: email.toLowerCase() });
+        if (!user) {
+            res.status(404).json({ success: false, message: 'No account found with this email' });
+            return;
+        }
+        // Generate 6-digit OTP
+        const rawOtp = (0, helpers_js_1.generateOtp)(6);
+        const hashed = (0, helpers_js_1.hashOtp)(rawOtp);
+        const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
+        // Delete existing OTPs for this email first
+        await Otp_js_1.Otp.deleteMany({ email: email.toLowerCase() });
+        // Save to database
+        await Otp_js_1.Otp.create({
+            email: email.toLowerCase(),
+            otp: hashed,
+            expiresAt,
+        });
+        // Send the email
+        const sent = await (0, emailService_js_1.sendOtpEmail)(email.toLowerCase(), rawOtp);
+        if (!sent) {
+            res.status(500).json({ success: false, message: 'Failed to send OTP email' });
+            return;
+        }
+        res.json({ success: true, message: 'Verification OTP sent to your email. Valid for 5 minutes.' });
+    }
+    catch (error) {
+        res.status(500).json({ success: false, message: 'Failed to process forgot password request' });
+    }
+};
+exports.forgotPassword = forgotPassword;
+const resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body;
+        if (!email || !otp || !newPassword) {
+            res.status(400).json({ success: false, message: 'Email, OTP and new password are required' });
+            return;
+        }
+        if (newPassword.length < 6) {
+            res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+            return;
+        }
+        const otpDoc = await Otp_js_1.Otp.findOne({ email: email.toLowerCase() });
+        if (!otpDoc) {
+            res.status(400).json({ success: false, message: 'OTP expired or not found. Please request a new one.' });
+            return;
+        }
+        // Check expiry
+        if (new Date() > otpDoc.expiresAt) {
+            await Otp_js_1.Otp.deleteOne({ _id: otpDoc._id });
+            res.status(400).json({ success: false, message: 'OTP expired. Please request a new one.' });
+            return;
+        }
+        // Verify OTP
+        const isCorrect = (0, helpers_js_1.verifyOtp)(otp, otpDoc.otp);
+        if (!isCorrect) {
+            res.status(400).json({ success: false, message: 'Invalid verification OTP' });
+            return;
+        }
+        // Find user
+        const user = await User_js_1.User.findOne({ email: email.toLowerCase() });
+        if (!user) {
+            res.status(404).json({ success: false, message: 'User not found' });
+            return;
+        }
+        // Update password
+        user.password = newPassword; // the pre('save') hook will hash it automatically
+        await user.save();
+        // Clean up OTP
+        await Otp_js_1.Otp.deleteOne({ _id: otpDoc._id });
+        res.json({ success: true, message: 'Password reset successful! You can now log in.' });
+    }
+    catch (error) {
+        res.status(500).json({ success: false, message: 'Failed to reset password' });
+    }
+};
+exports.resetPassword = resetPassword;
 //# sourceMappingURL=authController.js.map

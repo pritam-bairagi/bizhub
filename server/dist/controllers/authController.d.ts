@@ -9,4 +9,6 @@ export declare const getProfile: (req: AuthRequest, res: Response) => Promise<vo
 export declare const updateProfile: (req: AuthRequest, res: Response) => Promise<void>;
 export declare const changePassword: (req: AuthRequest, res: Response) => Promise<void>;
 export declare const unlockAccount: (req: AuthRequest, res: Response) => Promise<void>;
+export declare const forgotPassword: (req: Request, res: Response) => Promise<void>;
+export declare const resetPassword: (req: Request, res: Response) => Promise<void>;
 //# sourceMappingURL=authController.d.ts.map

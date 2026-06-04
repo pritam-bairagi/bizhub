@@ -46,5 +46,7 @@ router.get('/profile', index_js_1.authenticate, authController.getProfile);
 router.put('/profile', index_js_1.authenticate, authController.updateProfile);
 router.post('/change-password', index_js_1.authenticate, authController.changePassword);
 router.post('/unlock-account', index_js_1.authenticate, authController.unlockAccount);
+router.post('/forgot-password', authController.forgotPassword);
+router.post('/reset-password', authController.resetPassword);
 exports.default = router;
 //# sourceMappingURL=auth.js.map

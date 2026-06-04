@@ -61,7 +61,6 @@ const couponSchema = new mongoose_1.Schema({
     businessId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'Business', default: null },
     createdBy: { type: mongoose_1.Schema.Types.ObjectId, ref: 'User', required: true },
 }, { timestamps: true });
-couponSchema.index({ code: 1 }, { unique: true });
 couponSchema.index({ businessId: 1 });
 exports.Coupon = mongoose_1.default.model('Coupon', couponSchema);
 //# sourceMappingURL=Coupon.js.map

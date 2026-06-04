@@ -12,6 +12,7 @@ const morgan_1 = __importDefault(require("morgan"));
 const compression_1 = __importDefault(require("compression"));
 const http_1 = require("http");
 const socket_io_1 = require("socket.io");
+const mongoose_1 = __importDefault(require("mongoose"));
 const index_js_1 = __importDefault(require("./config/index.js"));
 const database_js_1 = __importDefault(require("./config/database.js"));
 const index_js_2 = __importDefault(require("./routes/index.js"));
@@ -30,13 +31,24 @@ exports.io = io;
 app.use((0, helmet_1.default)({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
+// Accept the configured FRONTEND_URL plus any Vercel preview deployment URLs
+const allowedOrigins = [
+    index_js_1.default.frontendUrl,
+    /\.vercel\.app$/,
+];
 app.use((0, cors_1.default)({
-    origin: index_js_1.default.frontendUrl,
+    origin: (origin, callback) => {
+        if (!origin)
+            return callback(null, true); // allow non-browser requests
+        const allowed = allowedOrigins.some((o) => typeof o === 'string' ? o === origin : o.test(origin));
+        callback(allowed ? null : new Error('Not allowed by CORS'), allowed);
+    },
     credentials: true,
 }));
 app.use((0, compression_1.default)());
 app.use(express_1.default.json({ limit: '10mb' }));
 app.use(express_1.default.urlencoded({ extended: true, limit: '10mb' }));
+app.use('/uploads', express_1.default.static('public/uploads'));
 if (index_js_1.default.nodeEnv !== 'test') {
     app.use((0, morgan_1.default)('dev'));
 }
@@ -49,6 +61,22 @@ app.get('/api/health', (req, res) => {
         version: '1.0.0',
     });
 });
+if (process.env.VERCEL) {
+    // Lazy database connection middleware for Vercel serverless environment
+    app.use(async (req, res, next) => {
+        if (mongoose_1.default.connection.readyState >= 1) {
+            return next();
+        }
+        try {
+            await (0, database_js_1.default)();
+            next();
+        }
+        catch (err) {
+            logger_js_1.logger.error('Vercel DB connection middleware failed:', err);
+            next(err);
+        }
+    });
+}
 app.use('/api/v1', index_js_2.default);
 app.use(index_js_3.notFound);
 app.use(index_js_3.errorHandler);
@@ -93,20 +121,22 @@ io.on('connection', (socket) => {
 });
 // Make io available to controllers via req.app.get('io')
 app.set('io', io);
-const startServer = async () => {
-    try {
-        await (0, database_js_1.default)();
-        httpServer.listen(index_js_1.default.port, () => {
-            logger_js_1.logger.info(`Server running on port ${index_js_1.default.port} in ${index_js_1.default.nodeEnv} mode`);
-            logger_js_1.logger.info(`API: http://localhost:${index_js_1.default.port}/api/v1`);
-        });
-    }
-    catch (error) {
-        logger_js_1.logger.error('Failed to start server:', error);
-        process.exit(1);
-    }
-};
-startServer();
+if (!process.env.VERCEL) {
+    const startServer = async () => {
+        try {
+            await (0, database_js_1.default)();
+            httpServer.listen(index_js_1.default.port, () => {
+                logger_js_1.logger.info(`Server running on port ${index_js_1.default.port} in ${index_js_1.default.nodeEnv} mode`);
+                logger_js_1.logger.info(`API: http://localhost:${index_js_1.default.port}/api/v1`);
+            });
+        }
+        catch (error) {
+            logger_js_1.logger.error('Failed to start server:', error);
+            process.exit(1);
+        }
+    };
+    startServer();
+}
 // Global Resilience Safety Net: Prevent crashes and server disconnects under high traffic or DB timeouts
 process.on('uncaughtException', (error) => {
     logger_js_1.logger.error('CRITICAL: Uncaught Exception caught (Prevented Crash):', error);

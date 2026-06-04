@@ -22,24 +22,64 @@ const createOrder = async (businessId, branchId, userId, data) => {
     let subtotal = 0;
     let totalVat = 0;
     for (const item of data.items) {
+        // Defensively extract pure productId — the frontend may send "productId-variantId" as a combined key
+        const rawProductId = String(item.productId || '');
+        const pureProdIdStr = rawProductId.includes('-') && rawProductId.length > 48
+            ? rawProductId.split('-')[0] // take only the first ObjectId part
+            : rawProductId;
+        // Validate and convert productId to ObjectId
+        let productIdObj;
+        try {
+            productIdObj = new mongoose_1.default.Types.ObjectId(pureProdIdStr);
+        }
+        catch (err) {
+            throw new index_js_2.AppError(`Invalid product ID: ${rawProductId}`, 400);
+        }
         const product = await index_js_1.Product.findOne({
-            _id: item.productId,
+            _id: productIdObj,
             businessId,
-            status: 'active',
         });
         if (!product) {
-            throw new index_js_2.AppError(`Product not found: ${item.productId}`, 404);
+            // Also try without status filter (allow inactive during POS)
+            const anyProduct = await index_js_1.Product.findById(productIdObj);
+            if (!anyProduct || anyProduct.businessId.toString() !== businessId) {
+                throw new index_js_2.AppError(`Product not found: ${pureProdIdStr}`, 404);
+            }
         }
-        const itemTotal = item.qty * item.unitPrice;
+        const resolvedProduct = product || await index_js_1.Product.findById(productIdObj);
+        // Handle variant if present
+        let itemName = resolvedProduct.name.en;
+        let itemSku = resolvedProduct.sku;
+        let itemPrice = item.unitPrice;
+        // Also extract variantId from combined string if needed
+        const rawVariantId = item.variantId ? String(item.variantId) : '';
+        const pureVariantId = rawVariantId.includes('-') && rawVariantId.length > 48
+            ? rawVariantId.split('-').slice(-1)[0] // last segment is the variant ObjectId
+            : rawVariantId;
+        if (pureVariantId && resolvedProduct.variants) {
+            // Validate variantId - ensure it's a clean ObjectId
+            const variant = resolvedProduct.variants.find((v) => {
+                const vIdStr = v._id.toString();
+                return vIdStr === pureVariantId || vIdStr === rawVariantId;
+            });
+            if (variant) {
+                itemName = `${resolvedProduct.name.en} (${variant.name})`;
+                itemSku = `${resolvedProduct.sku}-${variant.name.toUpperCase()}`;
+                itemPrice = variant.priceOverride !== undefined && variant.priceOverride !== null
+                    ? variant.priceOverride
+                    : item.unitPrice;
+            }
+        }
+        const itemTotal = item.qty * itemPrice;
         const itemDiscount = item.discount || 0;
-        const itemVat = item.vat || (itemTotal * product.tax.vatRate) / 100;
+        const itemVat = item.vat || (itemTotal * (resolvedProduct.tax?.vatRate || 0)) / 100;
         const itemFinalTotal = itemTotal - itemDiscount + itemVat;
         orderItems.push({
-            productId: product._id,
-            name: product.name.en,
-            sku: product.sku,
+            productId: resolvedProduct._id,
+            name: itemName,
+            sku: itemSku,
             qty: item.qty,
-            unitPrice: item.unitPrice,
+            unitPrice: itemPrice,
             discount: itemDiscount,
             vat: itemVat,
             total: itemFinalTotal,
@@ -144,12 +184,58 @@ const createOrder = async (businessId, branchId, userId, data) => {
             },
         });
     }
+    // Handle Accounting - Create Transaction for Cash In (sales revenue)
+    // Record payments as Cash In (cash coming in from sales)
+    if (totalPaid > 0) {
+        try {
+            // Find default Cash account and Revenue account
+            const cashAccount = await index_js_1.Account.findOne({ businessId, type: 'asset', isBank: false });
+            const revenueAccount = await index_js_1.Account.findOne({ businessId, type: 'income', name: /Sales|Revenue/i });
+            if (cashAccount && revenueAccount) {
+                // Cash In - money coming into cash account from sales
+                await index_js_1.Transaction.create({
+                    businessId,
+                    voucherNumber: `SAL-${order.orderNumber}`,
+                    date: new Date(),
+                    type: 'credit', // Credit to revenue (income increase)
+                    accountId: revenueAccount._id,
+                    contraAccountId: cashAccount._id,
+                    amount: totalPaid,
+                    description: `Cash In - Sale ${order.orderNumber} from ${data.customer?.name || 'Walk-in Customer'}`,
+                    reference: order.orderNumber,
+                    createdBy: userId,
+                });
+                // If there's due amount, record the receivable
+                if (due > 0) {
+                    const receivableAccount = await index_js_1.Account.findOne({ businessId, type: 'asset', name: /Receivable|Due/i });
+                    if (receivableAccount) {
+                        await index_js_1.Transaction.create({
+                            businessId,
+                            voucherNumber: `SAL-${order.orderNumber}-DUE`,
+                            date: new Date(),
+                            type: 'debit', // Debit to receivable (asset increase)
+                            accountId: receivableAccount._id,
+                            contraAccountId: revenueAccount._id,
+                            amount: due,
+                            description: `Sale ${order.orderNumber} - Due Amount`,
+                            reference: order.orderNumber,
+                            createdBy: userId,
+                        });
+                    }
+                }
+            }
+        }
+        catch (accountingError) {
+            // Log but don't fail the order if accounting fails
+            logger_js_1.logger.error('Failed to create accounting transaction:', accountingError);
+        }
+    }
     logger_js_1.logger.info(`Order created: ${order._id} for business ${businessId}`);
     return order;
 };
 exports.createOrder = createOrder;
 const getOrders = async (businessId, options = {}) => {
-    const { page = 1, limit = 20, branchId, status, type, startDate, endDate, search } = options;
+    const { page = 1, limit = 20, branchId, status, type, startDate, endDate, search, customerId } = options;
     const query = {};
     if (businessId && mongoose_1.default.Types.ObjectId.isValid(businessId)) {
         query.businessId = new mongoose_1.default.Types.ObjectId(businessId);
@@ -160,6 +246,8 @@ const getOrders = async (businessId, options = {}) => {
         query.status = status;
     if (type)
         query.type = type;
+    if (customerId)
+        query['customer.id'] = new mongoose_1.default.Types.ObjectId(customerId);
     if (startDate || endDate) {
         query.createdAt = {};
         if (startDate)

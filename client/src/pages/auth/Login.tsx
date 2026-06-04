@@ -34,7 +34,7 @@ export default function Login() {
       <Card className="w-full max-w-md relative animate-fade-in shadow-xl">
         <CardHeader className="text-center">
           <img src="icon.png" alt="logo" className="w-25 h-20 mx-auto" />
-          <CardTitle className="text-2xl font-heading">Welcome to <b className="text-[#218477]">BizHub</b></CardTitle>
+          <CardTitle className="text-2xl font-heading">Welcome to <b className="text-[#218477]">{import.meta.env.VITE_APP_NAME || 'BizHub'}</b></CardTitle>
           <CardDescription>Sign in to continue</CardDescription>
         </CardHeader>
 

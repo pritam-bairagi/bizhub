@@ -48,7 +48,7 @@ const couponSchema = new Schema<ICoupon>(
   { timestamps: true }
 );
 
-couponSchema.index({ code: 1 }, { unique: true });
 couponSchema.index({ businessId: 1 });
+
 
 export const Coupon = mongoose.model<ICoupon>('Coupon', couponSchema);
